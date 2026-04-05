@@ -3,7 +3,7 @@
 // Shows logo, client info, nav items, and logout
 
 import { Link, useLocation } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Shield, LayoutDashboard, Bell, List, Cpu, Globe, ShieldAlert,
@@ -16,6 +16,10 @@ export function Sidebar() {
   const { client, logout } = useAuth()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
 
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -122,15 +126,15 @@ export function Sidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <div className="hidden md:block w-60 bg-sidebar fixed left-0 top-0 h-screen z-20 overflow-y-auto">
+      <div className="hidden md:block w-60 bg-sidebar fixed left-0 top-0 h-screen z-30 overflow-y-auto">
         {sidebarContent}
       </div>
 
       {/* Mobile hamburger menu */}
-      <div className="md:hidden fixed top-0 left-0 z-30">
+      <div className="md:hidden fixed top-0 left-0 z-40">
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-4 text-brown-primary"
+          className="p-3 text-brown-primary"
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -138,7 +142,7 @@ export function Sidebar() {
 
       {/* Mobile sidebar overlay */}
       {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-10 bg-black bg-opacity-50" onClick={() => setMobileOpen(false)} />
+        <div className="md:hidden fixed inset-0 z-30 bg-black bg-opacity-50" onClick={() => setMobileOpen(false)} />
       )}
 
       {/* Mobile sidebar panel */}
@@ -146,7 +150,7 @@ export function Sidebar() {
         initial={{ x: -240 }}
         animate={{ x: mobileOpen ? 0 : -240 }}
         transition={{ duration: 0.3 }}
-        className="md:hidden fixed left-0 top-0 h-full w-60 z-20"
+        className="md:hidden fixed left-0 top-0 h-full w-60 z-40"
       >
         {sidebarContent}
       </motion.div>

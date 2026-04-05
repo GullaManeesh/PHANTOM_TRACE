@@ -4,11 +4,13 @@
 import { motion } from 'framer-motion'
 import { AlertTriangle, Zap } from 'lucide-react'
 import { AlertCard } from './AlertCard'
-import { DUMMY_ALERTS } from '../../data/dummyData'
+import { useRealtime } from '../../context/RealtimeContext'
 
 export function AlertFeed() {
+  const { alerts } = useRealtime()
+
   // Sort by created_at descending
-  const sorted = [...DUMMY_ALERTS].sort(
+  const sorted = [...(alerts || [])].sort(
     (a, b) => new Date(b.created_at) - new Date(a.created_at)
   )
 

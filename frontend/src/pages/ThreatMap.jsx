@@ -3,14 +3,14 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { DUMMY_THREAT_MAP, DUMMY_ALERTS } from '../data/dummyData'
+import { useRealtime } from '../context/RealtimeContext'
 import { SeverityBadge } from '../components/alerts/SeverityBadge'
-import { AlertCard } from '../components/alerts/AlertCard'
-import { X } from 'lucide-react'
 
 export default function ThreatMap() {
+  const { mapLocations, alerts, fetchThreatMap } = useRealtime()
   const [selectedMarker, setSelectedMarker] = useState(null)
   const [timeFilter, setTimeFilter] = useState('24h')
+  const topLocation = [...mapLocations].sort((a, b) => b.alert_count - a.alert_count)[0] || null
 
   // Note: Full react-simple-maps integration would go here
   // For now, we'll create a visual representation
@@ -32,7 +32,10 @@ export default function ThreatMap() {
         {['1h', '6h', '24h', '7d'].map((time) => (
           <button
             key={time}
-            onClick={() => setTimeFilter(time)}
+            onClick={() => {
+              setTimeFilter(time)
+              fetchThreatMap(time).catch(() => {})
+            }}
             className={`px-4 py-2 rounded-lg font-medium transition-colors ${
               timeFilter === time
                 ? 'bg-orange-DEFAULT text-white'
@@ -54,7 +57,7 @@ export default function ThreatMap() {
           <p className="text-brown-secondary text-lg font-semibold">World Threat Map</p>
           <p className="text-brown-secondary text-sm mt-2">Interactive map would load here</p>
           <div className="mt-6 space-y-2">
-            {DUMMY_THREAT_MAP.map((loc) => (
+            {mapLocations.map((loc) => (
               <motion.div
                 key={loc.country}
                 initial={{ opacity: 0 }}
@@ -80,7 +83,7 @@ export default function ThreatMap() {
           className="card"
         >
           <p className="text-brown-secondary text-xs mb-1">Source Countries</p>
-          <p className="text-3xl font-bold text-orange-DEFAULT">{DUMMY_THREAT_MAP.length}</p>
+          <p className="text-3xl font-bold text-orange-DEFAULT">{mapLocations.length}</p>
         </motion.div>
 
         <motion.div
@@ -91,7 +94,7 @@ export default function ThreatMap() {
         >
           <p className="text-brown-secondary text-xs mb-1">Total Flagged IPs</p>
           <p className="text-3xl font-bold text-orange-DEFAULT">
-            {DUMMY_THREAT_MAP.reduce((sum, loc) => sum + loc.alert_count * 3, 0)}
+            {mapLocations.reduce((sum, loc) => sum + loc.alert_count, 0)}
           </p>
         </motion.div>
 
@@ -103,7 +106,7 @@ export default function ThreatMap() {
         >
           <p className="text-brown-secondary text-xs mb-1">Most Active Origin</p>
           <p className="text-lg font-bold text-orange-DEFAULT">
-            Russia (2 alerts)
+            {topLocation ? `${topLocation.country} (${topLocation.alert_count} alerts)` : 'No data'}
           </p>
         </motion.div>
       </div>
@@ -117,7 +120,7 @@ export default function ThreatMap() {
       >
         <h3 className="font-semibold text-brown-primary mb-4">Threat Locations</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {DUMMY_THREAT_MAP.map((location) => (
+          {mapLocations.map((location) => (
             <motion.div
               key={location.country}
               initial={{ opacity: 0 }}
@@ -146,7 +149,10 @@ export default function ThreatMap() {
                   className="mt-4 pt-4 border-t border-border"
                 >
                   <p className="text-xs text-brown-secondary mb-3 font-semibold">Related Alerts:</p>
-                  {DUMMY_ALERTS.slice(0, 2).map((alert) => (
+                  {alerts
+                    .filter((alert) => location.alert_ids?.includes(alert._id))
+                    .slice(0, 2)
+                    .map((alert) => (
                     <div
                       key={alert._id}
                       className="text-xs text-brown-primary mb-2 p-2 bg-beige rounded"

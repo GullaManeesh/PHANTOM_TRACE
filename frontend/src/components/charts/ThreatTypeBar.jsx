@@ -4,9 +4,11 @@
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts'
-import { DUMMY_STATS } from '../../data/dummyData'
+import { useRealtime } from '../../context/RealtimeContext'
 
 export function ThreatTypeBar() {
+  const { stats } = useRealtime()
+
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload?.[0]) {
       return (
@@ -28,7 +30,7 @@ export function ThreatTypeBar() {
       <h3 className="font-semibold text-brown-primary mb-4">Alert Types Today</h3>
       <ResponsiveContainer width="100%" height={220}>
         <BarChart
-          data={DUMMY_STATS.alerts_by_type}
+          data={stats?.alerts_by_type || []}
           layout="vertical"
           margin={{ top: 5, right: 20, left: 200, bottom: 5 }}
         >

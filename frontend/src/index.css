@@ -10,6 +10,7 @@ body {
   color: #1C1410;
   font-family: 'Inter', sans-serif;
   margin: 0;
+  overflow-x: hidden;
 }
 
 /* Scrollbar styling */
@@ -25,6 +26,12 @@ body {
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 1px 3px rgba(28,20,16,0.06);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
 }
 
 /* Severity border utilities */

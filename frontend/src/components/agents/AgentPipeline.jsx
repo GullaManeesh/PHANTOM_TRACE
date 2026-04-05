@@ -1,10 +1,7 @@
 // ThreatSense — AgentPipeline
 // Visual representation of the agent processing pipeline
 
-import { DUMMY_AGENT_STATUS } from '../../data/dummyData'
-
-export function AgentPipeline() {
-  const agentStatus = DUMMY_AGENT_STATUS
+export function AgentPipeline({ agentStatus = [] }) {
   const processingAgent = agentStatus.find(a => a.status === 'processing')
 
   return (

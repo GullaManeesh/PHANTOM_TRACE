@@ -4,6 +4,7 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { RealtimeProvider } from './context/RealtimeContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { Layout } from './components/layout/Layout'
 
@@ -25,32 +26,34 @@ import Reports from './pages/Reports'
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public routes — no layout */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/api-key-setup" element={<ApiKeySetup />} />
+      <RealtimeProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes — no layout */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/api-key-setup" element={<ApiKeySetup />} />
 
-          {/* Protected routes — with sidebar layout */}
-          <Route 
-            element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/alerts/:id" element={<AlertDetail />} />
-            <Route path="/logs" element={<LogExplorer />} />
-            <Route path="/agents" element={<AgentMonitor />} />
-            <Route path="/map" element={<ThreatMap />} />
-            <Route path="/mitre" element={<MitreView />} />
-            <Route path="/chat" element={<Chat />} />
-            <Route path="/reports" element={<Reports />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+            {/* Protected routes — with sidebar layout */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/alerts/:id" element={<AlertDetail />} />
+              <Route path="/logs" element={<LogExplorer />} />
+              <Route path="/agents" element={<AgentMonitor />} />
+              <Route path="/map" element={<ThreatMap />} />
+              <Route path="/mitre" element={<MitreView />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/reports" element={<Reports />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </RealtimeProvider>
     </AuthProvider>
   )
 }

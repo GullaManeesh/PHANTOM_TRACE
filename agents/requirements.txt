@@ -1,0 +1,7 @@
+fastapi>=0.112.0
+uvicorn[standard]>=0.30.0
+python-dotenv>=1.0.1
+langchain>=0.2.14
+langchain-google-genai>=1.0.10
+langgraph>=0.2.14
+aiohttp>=3.10.5

@@ -1,0 +1,180 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7-alpine
+    container_name: phantomtrace-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD:-password}
+      MONGO_INITDB_DATABASE: threatsense
+    ports:
+      - '${MONGO_PORT:-27017}:27017'
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: phantomtrace-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redispassword}
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [ 'CMD', 'redis-cli', '--raw', 'incr', 'ping' ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: phantomtrace-backend
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 5000
+      MONGODB_URI: mongodb://${DB_USER:-root}:${DB_PASSWORD:-password}@mongodb:27017/threatsense?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redispassword}@redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 24h
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      FRONTEND_URLS: ${FRONTEND_URLS:-http://localhost:3000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      SPLUNK_HEC_URL: ${SPLUNK_HEC_URL}
+      SPLUNK_HEC_TOKEN: ${SPLUNK_HEC_TOKEN}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - '${BACKEND_PORT:-5000}:5000'
+    healthcheck:
+      test: [ 'CMD', 'sh', '-c', 'wget --no-verbose --tries=1 --spider http://localhost:5000/health || exit 1' ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: phantomtrace-frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_API_URL: ${FRONTEND_API_URL:-http://localhost:5000}
+      VITE_SOCKET_URL: ${FRONTEND_SOCKET_URL:-http://localhost:5000}
+    ports:
+      - '${FRONTEND_PORT:-3000}:3000'
+    healthcheck:
+      test: [ 'CMD', 'sh', '-c', 'wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1' ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  target-website-backend:
+    build:
+      context: ./target-website/backend
+      dockerfile: Dockerfile
+    container_name: phantomtrace-edutrack-backend
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      MONGODB_URI: mongodb://${DB_USER:-root}:${DB_PASSWORD:-password}@mongodb:27017/edutrack?authSource=admin
+      JWT_SECRET: ${EDUTRACK_JWT_SECRET:-edutrack-secret}
+      FRONTEND_URL: ${EDUTRACK_FRONTEND_URL:-http://localhost:4001}
+      THREATSENSE_API_KEY: ${THREATSENSE_API_KEY}
+      THREATSENSE_INGEST_URL: ${THREATSENSE_INGEST_URL:-http://backend:5000/api/ingest-log}
+      WEBSITE_NAME: EduTrack
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - '${EDUTRACK_BACKEND_PORT:-4000}:4000'
+    healthcheck:
+      test: [ 'CMD', 'sh', '-c', 'wget --no-verbose --tries=1 --spider http://localhost:4000/health || exit 1' ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  target-website-frontend:
+    build:
+      context: ./target-website/frontend
+      dockerfile: Dockerfile
+    container_name: phantomtrace-edutrack-frontend
+    depends_on:
+      - target-website-backend
+    environment:
+      VITE_API_URL: ${EDUTRACK_API_URL:-http://localhost:4000}
+    ports:
+      - '${EDUTRACK_FRONTEND_PORT:-4001}:4001'
+    healthcheck:
+      test: [ 'CMD', 'sh', '-c', 'wget --no-verbose --tries=1 --spider http://localhost:4001 || exit 1' ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - phantomtrace-network
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  mongo-data:
+    driver: local
+  mongo-config:
+    driver: local
+  redis-data:
+    driver: local
+
+networks:
+  phantomtrace-network:
+    driver: bridge

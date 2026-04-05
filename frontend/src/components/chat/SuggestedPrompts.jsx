@@ -2,8 +2,16 @@
 // Chips showing suggested prompts for the AI chat
 
 import { motion } from 'framer-motion'
-import { SUGGESTED_PROMPTS } from '../../data/dummyData'
 import * as Icons from 'lucide-react'
+
+const SUGGESTED_PROMPTS = [
+  { text: "What are today's critical alerts?", icon: 'AlertTriangle' },
+  { text: 'Which user had the most failed logins?', icon: 'User' },
+  { text: 'Summarize latest attack for my manager', icon: 'FileText' },
+  { text: 'Any signs of lateral movement?', icon: 'GitBranch' },
+  { text: 'Which IP is most suspicious right now?', icon: 'Globe' },
+  { text: 'Which agent flagged the most threats?', icon: 'Cpu' },
+]
 
 export function SuggestedPrompts({ onPromptClick }) {
   return (

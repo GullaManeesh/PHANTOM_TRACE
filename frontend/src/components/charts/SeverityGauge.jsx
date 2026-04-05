@@ -2,11 +2,15 @@
 // Semicircular arc gauge showing current maximum severity score
 // Uses SVG for the gauge visualization
 
-import { DUMMY_STATS, DUMMY_ALERTS } from '../../data/dummyData'
+import { useRealtime } from '../../context/RealtimeContext'
 
 export function SeverityGauge() {
+  const { alerts } = useRealtime()
+
   // Find max severity score
-  const maxSeverity = Math.max(...DUMMY_ALERTS.map(a => a.severity_score))
+  const maxSeverity = (alerts || []).length
+    ? Math.max(...alerts.map(a => Number(a.severity_score || 0)))
+    : 0
   const percentage = (maxSeverity / 10) * 100
 
   // Determine color based on severity

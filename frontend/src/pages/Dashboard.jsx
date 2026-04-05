@@ -5,7 +5,7 @@
 import { motion } from 'framer-motion'
 import { AlertTriangle, AlertOctagon, Activity, Cpu } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { DUMMY_ALERTS, DUMMY_STATS } from '../data/dummyData'
+import { useRealtime } from '../context/RealtimeContext'
 import { AlertFeed } from '../components/alerts/AlertFeed'
 import { SeverityGauge } from '../components/charts/SeverityGauge'
 import { AlertsOverTime } from '../components/charts/AlertsOverTime'
@@ -13,9 +13,10 @@ import { ThreatTypeBar } from '../components/charts/ThreatTypeBar'
 
 export default function Dashboard() {
   const { client } = useAuth()
+  const { stats } = useRealtime()
 
   // Count severities
-  const counts = DUMMY_STATS.counts
+  const counts = stats?.counts || { critical: 0, high: 0, medium: 0, low: 0 }
 
   const statCards = [
     {
@@ -38,7 +39,7 @@ export default function Dashboard() {
     },
     {
       title: 'Logs Processed',
-      count: DUMMY_STATS.logs_today.toLocaleString(),
+      count: Number(stats?.logs_today || 0).toLocaleString(),
       icon: Activity,
       color: 'bg-blue-100',
       textColor: 'text-blue-600',
@@ -47,7 +48,7 @@ export default function Dashboard() {
     },
     {
       title: 'Agents Active',
-      count: `${DUMMY_STATS.agents_active}/5`,
+      count: `${stats?.agents_active || 0}/5`,
       icon: Cpu,
       color: 'bg-green-100',
       textColor: 'text-green-600',
@@ -60,7 +61,7 @@ export default function Dashboard() {
     <div>
       {/* Page header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-brown-primary">Dashboard</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-brown-primary">Dashboard</h1>
         <p className="text-brown-secondary text-sm mt-1">
           Welcome back, {client?.website_name}
         </p>
@@ -81,7 +82,7 @@ export default function Dashboard() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <p className="text-sm text-brown-secondary font-medium mb-2">{stat.title}</p>
-                  <p className={`text-3xl font-bold ${stat.textColor}`}>
+                  <p className={`text-2xl sm:text-3xl font-bold ${stat.textColor}`}>
                     {stat.count}
                   </p>
                   <p className={`text-xs mt-2 ${stat.trendColor}`}>

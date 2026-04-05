@@ -4,21 +4,32 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { DUMMY_LOGS } from '../data/dummyData'
+import { useRealtime } from '../context/RealtimeContext'
 import { logTypeColors, truncate } from '../utils/helpers'
 import { Search, ChevronDown, ChevronUp } from 'lucide-react'
 
 export default function LogExplorer() {
+  const { logs } = useRealtime()
   const [logTypeFilter, setLogTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [expandedLog, setExpandedLog] = useState(null)
 
   const logTypes = ['all', 'auth', 'network', 'process', 'dns', 'behavioral']
-  const statuses = ['all', 'flagged', 'normal', 'success', 'failure']
+  const statuses = ['all', 'processed', 'pending']
+
+  const normalizedLogs = (logs || []).map((log) => {
+    const payload = log.raw_payload || {}
+    return {
+      ...log,
+      source_ip: payload.source_ip || 'unknown',
+      user_id: payload.user_id || payload.email || payload.username || null,
+      status: log.processed ? 'processed' : 'pending',
+    }
+  })
 
   // Filter logs
-  let filtered = DUMMY_LOGS
+  let filtered = normalizedLogs
   if (logTypeFilter !== 'all') {
     filtered = filtered.filter(l => l.log_type === logTypeFilter)
   }
@@ -37,7 +48,7 @@ export default function LogExplorer() {
     <div>
       {/* Page header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-brown-primary">Log Explorer</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-brown-primary">Log Explorer</h1>
         <p className="text-brown-secondary text-sm mt-1">Raw logs from your website</p>
       </div>
 
@@ -51,7 +62,7 @@ export default function LogExplorer() {
         <select
           value={logTypeFilter}
           onChange={(e) => setLogTypeFilter(e.target.value)}
-          className="px-3 py-2 bg-beige border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-DEFAULT"
+          className="w-full sm:w-auto px-3 py-2 bg-beige border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-DEFAULT"
         >
           {logTypes.map(type => (
             <option key={type} value={type}>
@@ -64,7 +75,7 @@ export default function LogExplorer() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 bg-beige border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-DEFAULT"
+          className="w-full sm:w-auto px-3 py-2 bg-beige border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-DEFAULT"
         >
           {statuses.map(status => (
             <option key={status} value={status}>
@@ -74,7 +85,7 @@ export default function LogExplorer() {
         </select>
 
         {/* Search */}
-        <div className="relative flex-1 md:min-w-[300px]">
+        <div className="relative flex-1 min-w-full sm:min-w-[280px] md:min-w-[300px]">
           <Search className="absolute left-3 top-2.5 w-5 h-5 text-brown-secondary" />
           <input
             type="text"
@@ -86,7 +97,7 @@ export default function LogExplorer() {
         </div>
 
         {/* Live indicator - right aligned */}
-        <div className="flex items-center gap-2 text-sm text-orange-DEFAULT font-semibold ml-auto">
+        <div className="flex items-center gap-2 text-sm text-orange-DEFAULT font-semibold sm:ml-auto">
           <span className="w-2 h-2 rounded-full bg-orange-DEFAULT animate-pulse"></span>
           Live
         </div>
@@ -99,6 +110,8 @@ export default function LogExplorer() {
         transition={{ delay: 0.1 }}
         className="card"
       >
+        <div className="overflow-x-auto">
+          <div className="min-w-[720px]">
         {/* Table header */}
         <div className="grid grid-cols-5 gap-4 pb-3 mb-3 border-b border-border font-semibold text-sm text-brown-primary">
           <div>Timestamp</div>
@@ -149,13 +162,9 @@ export default function LogExplorer() {
                   <div className="flex items-center justify-between">
                     <span
                       className={`text-xs font-semibold px-2 py-1 rounded ${
-                        log.status === 'flagged'
-                          ? 'bg-orange-50 text-orange-700'
-                          : log.status === 'failure'
-                          ? 'bg-red-50 text-red-700'
-                          : log.status === 'success'
+                        log.status === 'processed'
                           ? 'bg-green-50 text-green-700'
-                          : 'bg-gray-50 text-gray-700'
+                          : 'bg-amber-50 text-amber-700'
                       }`}
                     >
                       {log.status}
@@ -185,9 +194,11 @@ export default function LogExplorer() {
             ))
           )}
         </div>
+          </div>
+        </div>
 
         {/* Pagination footer */}
-        <div className="flex justify-between items-center mt-4 pt-4 border-t border-border text-sm text-brown-secondary">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-0 justify-between sm:items-center mt-4 pt-4 border-t border-border text-sm text-brown-secondary">
           <span>Showing {filtered.length} logs</span>
           <div className="flex gap-2">
             <button className="px-3 py-1 border border-border rounded hover:bg-beige transition-colors">

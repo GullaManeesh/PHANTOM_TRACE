@@ -8,8 +8,9 @@ export function AgentCard({ agent }) {
   const agentColors = {
     network_agent: { icon: 'bg-blue-100', text: 'text-blue-700', dot: 'bg-blue-500' },
     auth_agent: { icon: 'bg-orange-100', text: 'text-orange-700', dot: 'bg-orange-500' },
-    malware_agent: { icon: 'bg-red-100', text: 'text-red-700', dot: 'bg-red-500' },
     behavioral_agent: { icon: 'bg-teal-100', text: 'text-teal-700', dot: 'bg-teal-500' },
+    orchestrator_agent: { icon: 'bg-indigo-100', text: 'text-indigo-700', dot: 'bg-indigo-500' },
+    explainer_agent: { icon: 'bg-purple-100', text: 'text-purple-700', dot: 'bg-purple-500' },
   }
 
   const colors = agentColors[agent.key] || agentColors.network_agent
@@ -59,7 +60,7 @@ export function AgentCard({ agent }) {
       <div className="mb-3">
         <p className="text-xs text-brown-secondary mb-2">Top Anomaly Flag</p>
         <span className="text-xs bg-orange-tint text-orange-700 border border-orange-200 px-2 py-1 rounded inline-block">
-          {agent.top_flag.replace(/_/g, ' ')}
+          {(agent.top_flag || 'no_anomaly').replace(/_/g, ' ')}
         </span>
       </div>
 

@@ -2,27 +2,43 @@
 // Shown after registration
 // Displays the API key, copy button, and integration code snippet
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Check, Copy, CheckCircle } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
 export default function ApiKeySetup() {
   const navigate = useNavigate()
-  const { client } = useAuth()
+  const { client, isAuthenticated, authLoading } = useAuth()
   const [copied, setCopied] = useState(false)
+  const apiKey = client?.api_key || ''
 
-  const apiKey = client?.api_key || 'ts_live_k9x2mq7rtp4j8nve'
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      navigate('/login', { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate])
+
+  if (authLoading) {
+    return null
+  }
+
+  if (!isAuthenticated || !client) {
+    return null
+  }
 
   function copyToClipboard() {
+    if (!apiKey) return
     navigator.clipboard.writeText(apiKey)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
 
   return (
-    <div className="min-h-screen bg-beige flex flex-col items-center justify-center px-6 py-8">
+    <div className="min-h-screen bg-beige flex flex-col items-center justify-center px-4 sm:px-6 py-8">
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -43,10 +59,10 @@ export default function ApiKeySetup() {
         </div>
 
         {/* Heading */}
-        <h1 className="text-4xl font-bold text-center text-brown-primary mb-3">
+        <h1 className="text-3xl sm:text-4xl font-bold text-center text-brown-primary mb-3">
           Your account is ready!
         </h1>
-        <p className="text-center text-brown-secondary text-lg mb-12">
+        <p className="text-center text-brown-secondary text-base sm:text-lg mb-10 sm:mb-12">
           Here is your unique API key. Add it to your website to start sending logs.
         </p>
 
@@ -57,19 +73,20 @@ export default function ApiKeySetup() {
           transition={{ delay: 0.3 }}
           className="bg-white card mb-8"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex-1">
               <p className="text-xs text-brown-secondary uppercase tracking-wide mb-2">API Key</p>
-              <code className="font-mono text-lg text-brown-primary break-all">
-                {apiKey}
+              <code className="font-mono text-base sm:text-lg text-brown-primary break-all">
+                {apiKey || 'API key unavailable'}
               </code>
             </div>
             <button
               onClick={copyToClipboard}
+              disabled={!apiKey}
               className={`flex-shrink-0 p-3 rounded-lg transition-colors ${
                 copied
                   ? 'bg-green-50 text-green-600'
-                  : 'bg-beige text-orange-DEFAULT hover:bg-orange-tint'
+                  : 'bg-beige text-orange-DEFAULT hover:bg-orange-tint disabled:opacity-50 disabled:cursor-not-allowed'
               }`}
             >
               {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
@@ -90,11 +107,11 @@ export default function ApiKeySetup() {
           className="mb-8"
         >
           <p className="text-brown-primary font-semibold mb-3">Integration example:</p>
-          <pre className="bg-brown-primary text-cream p-6 rounded-lg overflow-x-auto font-mono text-sm">
+          <pre className="bg-brown-primary text-cream p-4 sm:p-6 rounded-lg overflow-x-auto font-mono text-xs sm:text-sm">
 {`// Add this to your website
 const API_KEY = "${apiKey}";
 
-fetch("https://api.threatsense.ai/logs", {
+fetch("${API_BASE_URL}/api/ingest-log", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
@@ -103,20 +120,23 @@ fetch("https://api.threatsense.ai/logs", {
   body: JSON.stringify({
     log_type: "auth",
     source: "mywebsite",
-    event: "login_attempt",
-    timestamp: new Date().toISOString(),
+    payload: {
+      event: "login_attempt",
+      timestamp: new Date().toISOString(),
+      status: "failed"
+    }
   })
 });`}
           </pre>
         </motion.div>
 
         {/* Buttons */}
-        <div className="flex gap-4 justify-center">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/')}
-            className="px-8 py-3 bg-orange-DEFAULT text-white font-semibold rounded-lg hover:bg-orange-hover transition-colors"
+            className="w-full sm:w-auto px-8 py-3 bg-orange-DEFAULT text-white font-semibold rounded-lg hover:bg-orange-hover transition-colors"
           >
             Go to Dashboard
           </motion.button>
@@ -124,7 +144,7 @@ fetch("https://api.threatsense.ai/logs", {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate('/')}
-            className="px-8 py-3 text-orange-DEFAULT font-semibold hover:underline"
+            className="w-full sm:w-auto px-8 py-3 text-orange-DEFAULT font-semibold hover:underline"
           >
             I'll set this up later
           </motion.button>
